@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Последняя смена — хоррор</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="game" aria-label="Игровое поле"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="panel objectives">
+    <div class="panel-title">ЗАДАЧИ</div>
+    <ul id="objList"></ul>
+    <div id="goalBox" class="goal-box hidden">
+      <div class="goal-compass"><i id="goalArrow"></i></div>
+      <div class="goal-info">
+        <span>БЛИЖАЙШАЯ ЦЕЛЬ</span>
+        <b id="goalName">—</b>
+        <em id="goalDist">—</em>
+      </div>
+    </div>
+    <div id="codeBox" class="code-box hidden">
+      <span>КОД</span>
+      <b id="codeDigits">· · ·</b>
+    </div>
+  </div>
+
+  <div class="right-stack">
+    <div class="minimap-wrap">
+      <div class="mini-label">ПЛАН ЗДАНИЯ</div>
+      <canvas id="minimap" width="168" height="132"></canvas>
+    </div>
+    <div class="panel stats">
+      <div class="stat-row">
+        <span>ФОНАРЬ</span>
+        <div class="bar"><i id="batteryBar"></i></div>
+      </div>
+      <div class="stat-row">
+        <span>ДЫХАНИЕ</span>
+        <div class="bar stamina"><i id="staminaBar"></i></div>
+      </div>
+      <div class="stat-row fuse-row">
+        <span>ПРЕДОХРАНИТЕЛИ</span>
+        <b id="fuseCount">0 / 3</b>
+      </div>
+      <div class="stat-row fuse-row">
+        <span>ШОКЕР</span>
+        <b id="stunCount">—</b>
+      </div>
+      <div class="stat-row fuse-row">
+        <span>ЖИЗНИ</span>
+        <b id="livesCount">♥♥♥</b>
+      </div>
+      <div class="stat-row fuse-row">
+        <span>ЛАМПА [L]</span>
+        <b id="lampCount">—</b>
+      </div>
+      <div class="stat-row fuse-row">
+        <span>КРОССОВКИ</span>
+        <b id="sneakCount">—</b>
+      </div>
+    </div>
+  </div>
+
+  <div id="prompt" class="prompt hidden"></div>
+  <div id="subtitle" class="subtitle"></div>
+  <div id="roomBanner" class="room-banner"><span id="roomBannerText"></span></div>
+  <div id="hint" class="hint">WASD — движение &nbsp;·&nbsp; Shift — бег &nbsp;·&nbsp; E — действие/спрятаться &nbsp;·&nbsp; F — фонарь &nbsp;·&nbsp; L — лампа &nbsp;·&nbsp; Space — шокер &nbsp;·&nbsp; Esc — пауза</div>
+  <div id="damage" class="damage"></div>
+</div>
+
+<div id="startScreen" class="screen start-screen">
+  <div class="fog fog-a"></div>
+  <div class="fog fog-b"></div>
+  <div class="start-content">
+    <div class="kicker">САНАТОРИЙ «СОСНОВЫЙ БОР» · НОЧНАЯ СМЕНА</div>
+    <h1>ПОСЛЕДНЯЯ<br><span>СМЕНА</span></h1>
+    <div class="start-rule"></div>
+    <p class="intro">
+      Здание закрыли двадцать семь лет назад. С тех пор здесь никто не жил — только числился сторож.
+      Сегодня сторожем стал ты. Дверь за спиной захлопнулась, связи нет, а в глубине коридоров
+      кто-то очень внимательно слушает.
+    </p>
+    <p class="intro dim">Найди предохранители, верни питание, узнай код от входной двери и выберись наружу.
+      Если услышишь шаги — не беги. Бег оно слышит лучше слов. Стрелка у списка задач всегда показывает,
+      куда идти, а название комнаты подскажет, где ты. В шкафах можно спрятаться, найденный шокер (пробел) оглушит
+      тварь на несколько секунд, переносная лампа (L) осветит пространство вокруг, а старые кроссовки помогут бежать быстрее и тише.
+      У тебя только три жизни — третья смерть в этом здании станет последней.</p>
+    <div class="start-actions">
+      <button id="startBtn" class="btn primary">НОВАЯ СМЕНА</button>
+      <button id="continueBtn" class="btn ghost hidden">ПРОДОЛЖИТЬ</button>
+    </div>
+    <div class="start-controls">WASD — движение · Shift — бег · E — действие · F — фонарь · L — лампа · Space — шокер · Esc — пауза</div>
+  </div>
+</div>
+
+<div id="noteScreen" class="screen dim-screen hidden">
+  <div class="paper-wrap">
+    <div class="paper">
+      <div class="paper-top"><span id="noteKicker">ЗАПИСКА</span><span class="paper-mark">✝</span></div>
+      <h2 id="noteTitle"></h2>
+      <p id="noteBody"></p>
+      <div class="paper-footer">нажми E или кнопку, чтобы закрыть</div>
+    </div>
+    <button id="noteClose" class="btn small">ЗАКРЫТЬ</button>
+  </div>
+</div>
+
+<div id="keypadScreen" class="screen dim-screen hidden">
+  <div class="keypad-wrap">
+    <div class="keypad">
+      <div class="keypad-head">
+        <span>ПАНЕЛЬ ДОСТУПА</span>
+        <i id="keypadState" class="keypad-led"></i>
+      </div>
+      <div id="keypadDisplay" class="keypad-display">· · ·</div>
+      <div id="keypadError" class="keypad-error">НЕВЕРНЫЙ КОД</div>
+      <div id="keypadGrid" class="keypad-grid"></div>
+      <button id="keypadClose" class="btn tiny">ОТОЙТИ</button>
+    </div>
+  </div>
+</div>
+
+<div id="pauseScreen" class="screen dim-screen hidden">
+  <div class="dialog">
+    <h2>ПАУЗА</h2>
+    <p>Оно не двигается, пока ты прячешься за меню. Но не задерживайся.</p>
+    <button id="resumeBtn" class="btn primary">ПРОДОЛЖИТЬ</button>
+    <button id="pauseRestart" class="btn ghost">НАЧАТЬ ЗАНОВО</button>
+  </div>
+</div>
+
+<div id="deathScreen" class="screen death-screen hidden">
+  <div class="death-vignette"></div>
+  <div class="dialog death-dialog">
+    <div id="deathKicker" class="kicker red">ОНО НАШЛО ТЕБЯ</div>
+    <h2 id="deathTitle">ТИШИНА</h2>
+    <p id="deathText" class="death-text">Последнее, что ты слышишь — собственное дыхание. Оно стихает. Где-то далеко,
+       в молельной, снова начинают петь дети.</p>
+    <button id="retryBtn" class="btn primary"><span id="retryBtnText">ПОПРОБОВАТЬ СНОВА</span></button>
+    <div id="deathHint" class="death-hint">прогресс сохранится, но фонарь сядет</div>
+  </div>
+</div>
+
+<div id="winScreen" class="screen win-screen hidden">
+  <div class="dawn"></div>
+  <div class="dialog win-dialog">
+    <div class="kicker">ТЫ СНАРУЖИ</div>
+    <h2>ХОЛОДНЫЙ СВЕТ</h2>
+    <div id="winText" class="win-text"></div>
+    <button id="winRestart" class="btn primary">СЫГРАТЬ СНОВА</button>
+  </div>
+</div>
+
+<div id="fade" class="fade"></div>
+<div class="scanlines"></div>
+<div class="global-vignette"></div>
+
+<script src="js/level.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
