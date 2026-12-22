@@ -1346,6 +1346,8 @@ function buildEpilogue() {
 function pauseGame() {
   if (game.state !== 'playing') return;
   for (const k in keys) keys[k] = false;
+  if (typeof resetTouchMove === 'function') resetTouchMove();
+  if (typeof touchInput !== 'undefined') { touchInput.run = false; keys['ShiftLeft'] = false; }
   game.state = 'paused';
   el.pause.classList.remove('hidden');
   setPrompt('');
@@ -1846,6 +1848,208 @@ function update(dt) {
   }
 }
 
+/* ============================ TOUCH / MOBILE ============================ */
+const touchInput = {
+  active: false,
+  moveId: null,
+  moveX: 0,
+  moveY: 0,
+  run: false
+};
+
+function isTouchDevice() {
+  return (window.matchMedia && (matchMedia('(pointer: coarse)').matches || matchMedia('(max-width: 900px)').matches)) ||
+    navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+}
+
+function syncTouchMode() {
+  const on = isTouchDevice();
+  document.body.classList.toggle('is-touch', on);
+  if (on) {
+    if (el.hint) el.hint.textContent = 'Джойстик — движение · БЕГ — быстрее · E — действие · F — фонарь · L — лампа · ⚡ — шокер';
+    const sc = document.querySelector('.start-controls');
+    if (sc) sc.textContent = 'Джойстик — движение · БЕГ — быстрее · E — действие/укрытие · F — фонарь · L — лампа · ⚡ — шокер';
+  }
+  return on;
+}
+
+function resetTouchMove() {
+  touchInput.moveId = null;
+  touchInput.moveX = 0;
+  touchInput.moveY = 0;
+  keys['KeyW'] = false;
+  keys['KeyA'] = false;
+  keys['KeyS'] = false;
+  keys['KeyD'] = false;
+  const stick = document.getElementById('joyStick');
+  if (stick) stick.style.transform = 'translate(0px, 0px)';
+}
+
+function applyTouchMove(dx, dy) {
+  const dead = 0.22;
+  keys['KeyA'] = dx < -dead;
+  keys['KeyD'] = dx > dead;
+  keys['KeyW'] = dy < -dead;
+  keys['KeyS'] = dy > dead;
+}
+
+function setupTouchControls() {
+  syncTouchMode();
+  const root = document.getElementById('touchControls');
+  if (!root) return;
+
+  const joy = document.getElementById('joyBase');
+  const stick = document.getElementById('joyStick');
+  const runBtn = document.getElementById('touchRun');
+  const actBtn = document.getElementById('touchInteract');
+  const flashBtn = document.getElementById('touchFlash');
+  const lampBtn = document.getElementById('touchLamp');
+  const stunBtn = document.getElementById('touchStun');
+  const pauseBtn = document.getElementById('touchPause');
+
+  const prevent = (e) => { e.preventDefault(); };
+
+  if (joy && stick) {
+    const updateJoy = (clientX, clientY) => {
+      const r = joy.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const max = r.width * 0.34;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy) || 1;
+      const clamped = Math.min(max, dist);
+      dx = (dx / dist) * clamped;
+      dy = (dy / dist) * clamped;
+      stick.style.transform = `translate(${dx}px, ${dy}px)`;
+      touchInput.moveX = dx / max;
+      touchInput.moveY = dy / max;
+      applyTouchMove(touchInput.moveX, touchInput.moveY);
+    };
+
+    joy.addEventListener('pointerdown', (e) => {
+      prevent(e);
+      touchInput.moveId = e.pointerId;
+      joy.setPointerCapture?.(e.pointerId);
+      updateJoy(e.clientX, e.clientY);
+    });
+    joy.addEventListener('pointermove', (e) => {
+      if (touchInput.moveId !== e.pointerId) return;
+      prevent(e);
+      updateJoy(e.clientX, e.clientY);
+    });
+    const joyEnd = (e) => {
+      if (touchInput.moveId !== e.pointerId) return;
+      prevent(e);
+      resetTouchMove();
+    };
+    joy.addEventListener('pointerup', joyEnd);
+    joy.addEventListener('pointercancel', joyEnd);
+    joy.addEventListener('lostpointercapture', () => resetTouchMove());
+  }
+
+  const bindHold = (btn, onDown, onUp) => {
+    if (!btn) return;
+    let pid = null;
+    btn.addEventListener('pointerdown', (e) => {
+      prevent(e);
+      pid = e.pointerId;
+      btn.setPointerCapture?.(e.pointerId);
+      btn.classList.add('active');
+      onDown();
+    });
+    const end = (e) => {
+      if (pid !== null && e.pointerId !== pid) return;
+      prevent(e);
+      pid = null;
+      btn.classList.remove('active');
+      if (onUp) onUp();
+    };
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointercancel', end);
+    btn.addEventListener('lostpointercapture', () => { pid = null; btn.classList.remove('active'); if (onUp) onUp(); });
+  };
+
+  const bindTap = (btn, fn) => {
+    if (!btn) return;
+    btn.addEventListener('pointerdown', (e) => {
+      prevent(e);
+      btn.classList.add('active');
+    });
+    btn.addEventListener('pointerup', (e) => {
+      prevent(e);
+      btn.classList.remove('active');
+      fn();
+    });
+    btn.addEventListener('pointercancel', () => btn.classList.remove('active'));
+    btn.addEventListener('pointerleave', () => btn.classList.remove('active'));
+  };
+
+  bindHold(runBtn,
+    () => { touchInput.run = true; keys['ShiftLeft'] = true; },
+    () => { touchInput.run = false; keys['ShiftLeft'] = false; }
+  );
+
+  bindTap(actBtn, () => {
+    if (game.state === 'note') { closeNote(); return; }
+    if (game.state === 'playing') interact();
+  });
+
+  bindTap(flashBtn, () => {
+    if (game.state !== 'playing' || player.hidden) return;
+    if (player.battery > 0) {
+      player.flashOn = !player.flashOn;
+      Sound.beep(player.flashOn ? 520 : 300);
+      if (player.flashOn && game.flags.monsterAwake && dist(monster.x, monster.y, player.x, player.y) < 420) {
+        alertMonster(player.x, player.y);
+      }
+    }
+  });
+
+  bindTap(lampBtn, () => {
+    if (game.state !== 'playing' || player.hidden) return;
+    if (!player.hasLamp) { say('Лампы у тебя нет. Поищи её в сторожке.', 2.4); return; }
+    if (!player.lampOn && player.battery <= 0) { say('Нет заряда для лампы.', 2.2); return; }
+    player.lampOn = !player.lampOn;
+    Sound.beep(player.lampOn ? 760 : 340);
+    if (player.lampOn && game.flags.monsterAwake && dist(monster.x, monster.y, player.x, player.y) < 420) {
+      alertMonster(player.x, player.y);
+    }
+    say(player.lampOn ? 'Лампа загорелась. Стало видно все стороны — и оно тоже может заметить.' : 'Лампа погасла. Тьма вернулась.', 2.6);
+    updateBars();
+    updateObjectives();
+    persistProgress();
+  });
+
+  bindTap(stunBtn, () => {
+    if (game.state !== 'playing' || player.hidden) return;
+    tryUseStunner();
+  });
+
+  bindTap(pauseBtn, () => {
+    if (game.state === 'playing') pauseGame();
+    else if (game.state === 'paused') resumeGame();
+    else if (game.state === 'note') closeNote();
+    else if (game.state === 'keypad') closeKeypad();
+  });
+
+  // prevent page scrolling/zoom gestures over controls
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((evt) => {
+    root.addEventListener(evt, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  });
+
+  // prevent page scroll/zoom gestures during gameplay (but allow note text scroll)
+  document.addEventListener('touchmove', (e) => {
+    if (e.target && e.target.closest && e.target.closest('.paper')) return;
+    if (game.state === 'playing' || game.state === 'paused' || game.state === 'note' || game.state === 'keypad') {
+      if (e.cancelable) e.preventDefault();
+    }
+  }, { passive: false });
+}
+
+setupTouchControls();
+window.addEventListener('resize', () => { syncTouchMode(); });
+
 /* ============================ ВВОД ============================ */
 window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
@@ -1914,6 +2118,8 @@ window.addEventListener('keyup', (e) => {
 
 window.addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
+  if (typeof resetTouchMove === 'function') resetTouchMove();
+  if (typeof touchInput !== 'undefined') { touchInput.run = false; }
   if (game.state === 'playing') pauseGame();
 });
 
