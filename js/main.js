@@ -35,6 +35,9 @@ const el = {
   damage: $('#damage'),
   fade: $('#fade'),
   objList: $('#objList'),
+  objectivesPanel: $('#objectivesPanel'),
+  objToggle: $('#objToggle'),
+  objCompactGoal: $('#objCompactGoal'),
   codeBox: $('#codeBox'),
   codeDigits: $('#codeDigits'),
   goalBox: $('#goalBox'),
@@ -1443,6 +1446,7 @@ function updateGoal() {
   }
   el.goalBox.classList.remove('hidden');
   el.goalName.textContent = goal.name;
+  if (el.objCompactGoal) el.objCompactGoal.textContent = goal.name;
 
   const d = dist(player.x, player.y, goal.x, goal.y);
   const meters = Math.max(1, Math.round(d / TS * 1.4));
@@ -2049,6 +2053,17 @@ function setupTouchControls() {
 
 setupTouchControls();
 window.addEventListener('resize', () => { syncTouchMode(); });
+
+/* сворачиваемая панель задач (удобно на телефоне в альбомной ориентации) */
+if (el.objToggle && el.objectivesPanel) {
+  el.objToggle.addEventListener('pointerdown', (e) => e.stopPropagation());
+  el.objToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const collapsed = el.objectivesPanel.classList.toggle('collapsed');
+    el.objToggle.textContent = collapsed ? '▸' : '▾';
+    el.objToggle.setAttribute('aria-expanded', String(!collapsed));
+  });
+}
 
 /* ============================ PWA / УСТАНОВКА ============================ */
 (function setupPWA() {
