@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Последняя смена">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0" stop-color="#15171c"/>
+      <stop offset="1" stop-color="#040507"/>
+    </radialGradient>
+    <linearGradient id="door" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#090a0c"/>
+      <stop offset="0.72" stop-color="#0e0c0b"/>
+      <stop offset="1" stop-color="#6a3f1d"/>
+    </linearGradient>
+    <radialGradient id="crack" cx="50%" cy="100%" r="70%">
+      <stop offset="0" stop-color="#ffb766" stop-opacity="0.95"/>
+      <stop offset="0.45" stop-color="#c4712c" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffe6ad" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffe6ad" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="eye" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffd9bc"/>
+      <stop offset="0.35" stop-color="#ff5236"/>
+      <stop offset="1" stop-color="#b0120c" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+
+  <!-- corridor perspective -->
+  <g stroke="#2a2826" stroke-width="2" opacity="0.35">
+    <path d="M0 0 L196 220 M512 0 L316 220 M0 512 L100 420 M512 512 L412 420"/>
+    <path d="M0 512 L196 220 M512 512 L316 220"/>
+  </g>
+
+  <!-- flashlight beam -->
+  <path d="M92 450 L310 250 L352 355 Z" fill="url(#beam)" opacity="0.5"/>
+  <g transform="translate(92 450) rotate(-40)">
+    <rect x="-24" y="-8" width="48" height="16" rx="7" fill="#5c574e" stroke="#9c927d" stroke-width="2"/>
+    <circle cx="24" cy="0" r="6" fill="#ffe7b0"/>
+  </g>
+
+  <!-- doorway -->
+  <rect x="168" y="94" width="176" height="332" rx="10" fill="#3b342b" stroke="#6a5c47" stroke-width="2"/>
+  <rect x="180" y="106" width="152" height="308" rx="5" fill="url(#door)"/>
+  <rect x="180" y="106" width="152" height="308" rx="5" fill="url(#crack)"/>
+  <rect x="196" y="132" width="120" height="118" rx="4" fill="none" stroke="#26211c" stroke-width="4"/>
+  <rect x="196" y="272" width="120" height="120" rx="4" fill="none" stroke="#26211c" stroke-width="4"/>
+  <circle cx="312" cy="268" r="6" fill="#a58a57"/>
+
+  <!-- silhouette -->
+  <path d="M202 414 C202 326 222 292 256 292 C290 292 310 326 310 414 Z" fill="#030306" opacity="0.96"/>
+  <ellipse cx="256" cy="218" rx="30" ry="34" fill="#030306"/>
+  <ellipse cx="256" cy="218" rx="32" ry="36" fill="none" stroke="#7d1914" stroke-width="2" opacity="0.35" filter="url(#soft)"/>
+
+  <!-- glowing red eyes -->
+  <circle cx="240" cy="214" r="24" fill="url(#eye)" opacity="0.6"/>
+  <circle cx="272" cy="214" r="24" fill="url(#eye)" opacity="0.6"/>
+  <circle cx="240" cy="214" r="5" fill="#ff7050"/>
+  <circle cx="272" cy="214" r="5" fill="#ff7050"/>
+  <circle cx="240" cy="214" r="2" fill="#ffe7d2"/>
+  <circle cx="272" cy="214" r="2" fill="#ffe7d2"/>
+
+  <!-- blood-red rim -->
+  <rect x="12" y="12" width="488" height="488" rx="34" fill="none" stroke="#7a221c" stroke-width="3" opacity="0.75"/>
+</svg>
