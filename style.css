@@ -201,7 +201,18 @@ button{font-family:inherit;color:inherit}
 .btn.ghost{background:none;border-color:rgba(190,180,155,.15);color:#8c877b}
 .btn.small{padding:10px 26px;font-size:10px}
 .btn.tiny{padding:7px 16px;font-size:9px;letter-spacing:.2em;margin-top:14px;align-self:center}
+.btn.install{border-color:rgba(190,164,110,.38);background:rgba(30,26,20,.6);color:#c8bda2}
+.btn.install:hover{border-color:rgba(210,180,120,.7);background:rgba(60,48,30,.55);box-shadow:0 0 26px rgba(200,165,95,.18)}
 .btn:disabled{opacity:.35;cursor:default}
+.install-hint{
+  margin:16px auto 0;max-width:560px;font-family:Consolas,"Courier New",monospace;
+  font-size:11px;line-height:1.55;letter-spacing:.04em;color:#8f8776;
+  border:1px dashed rgba(190,175,140,.2);padding:10px 14px;
+}
+@media (display-mode: standalone), (display-mode: fullscreen){
+  .start-content{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .touch-controls{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+}
 
 /* start */
 .start-screen{

@@ -3,10 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#050608">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Последняя смена">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Браузерная хоррор-игра: ночная смена в заброшенном санатории.">
 <title>Последняя смена — хоррор</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -111,7 +118,9 @@
     <div class="start-actions">
       <button id="startBtn" class="btn primary">НОВАЯ СМЕНА</button>
       <button id="continueBtn" class="btn ghost hidden">ПРОДОЛЖИТЬ</button>
+      <button id="installBtn" class="btn install hidden">УСТАНОВИТЬ ПРИЛОЖЕНИЕ</button>
     </div>
+    <div id="installHint" class="install-hint hidden">Чтобы установить на телефон: в браузере выберите «Поделиться» → «На экран Домой» (iPhone) или меню ⋮ → «Установить приложение» (Android).</div>
     <div class="start-controls">WASD — движение · Shift — бег · E — действие · F — фонарь · L — лампа · Space — шокер · Esc — пауза</div>
   </div>
 </div>
