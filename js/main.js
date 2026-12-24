@@ -166,10 +166,12 @@ const monster = {
   searchPoint: null,
   searchRepath: 0,
   idleTimer: 0,
+  huntTimer: 10,
   speedMul: 1,
   stunTimer: 0,
   stunFlash: 0,
   stepPhase: 0,
+  stepSoundPhase: 0,
   moving: false
 };
 
@@ -257,6 +259,8 @@ function resetGame() {
   monster.searchPoint = null;
   monster.searchRepath = 0;
   monster.idleTimer = 0;
+  monster.huntTimer = rnd(7, 11);
+  monster.stepSoundPhase = 0;
   monster.speedMul = 1;
   monster.stunTimer = 0;
   monster.stunFlash = 0;
@@ -528,24 +532,31 @@ function moveMonster(dt, speed) {
 function monsterCanSee() {
   if (player.hidden || player.graceTimer > 0) return false;
   const d = dist(monster.x, monster.y, player.x, player.y);
-  const range = 250 + (player.flashOn ? 80 : 0) + (player.lampOn ? 60 : 0) + (monster.state === 'chase' ? 60 : 0);
+  const range = 300 + (player.flashOn ? 85 : 0) + (player.lampOn ? 65 : 0) + (monster.state === 'chase' ? 60 : 0);
   if (d > range) return false;
   if (wallBetween(monster.x, monster.y, player.x, player.y)) return false;
   const a = Math.atan2(player.y - monster.y, player.x - monster.x);
   const diff = Math.abs(angDiff(monster.ang, a));
   // близко спереди/сбоку видит, но прямо "сквозь затылок" на дистанции — нет
-  return diff < 1.1 || d < 72;
+  return diff < 1.3 || d < 90;
 }
 
 function choosePatrolPoint() {
-  let target = null;
-  for (let i = 0; i < 10; i++) {
+  // патрулирует преимущественно рядом с игроком, но не навязчиво
+  let best = null;
+  let bestScore = -1e9;
+  for (let i = 0; i < 14; i++) {
     const p = pick(PATROL_POINTS);
     const wx = (p[0] + 0.5) * TS, wy = (p[1] + 0.5) * TS;
-    if (dist(monster.x, monster.y, wx, wy) > 190) { target = p; break; }
+    if (solidTile(Math.floor(wx / TS), Math.floor(wy / TS))) continue;
+    const dm = dist(monster.x, monster.y, wx, wy);
+    if (dm < 170) continue;
+    const dp = dist(player.x, player.y, wx, wy);
+    const score = 240 - Math.abs(dp - 460) * 0.28 + (wallBetween(player.x, player.y, wx, wy) ? 70 : 0) + rnd(0, 45);
+    if (score > bestScore) { bestScore = score; best = p; }
   }
-  if (!target) target = pick(PATROL_POINTS);
-  monster.target = { x: (target[0] + 0.5) * TS, y: (target[1] + 0.5) * TS };
+  if (!best) best = pick(PATROL_POINTS);
+  monster.target = { x: (best[0] + 0.5) * TS, y: (best[1] + 0.5) * TS };
   setMonsterPath(monster.target.x, monster.target.y);
   monster.idleTimer = 0;
 }
@@ -570,21 +581,46 @@ function alertMonster(wx, wy) {
   if (monster.state === 'dormant' || monster.state === 'chase') return;
   monster.state = 'investigate';
   monster.target = { x: wx, y: wy };
-  monster.investTimer = 9;
+  monster.investTimer = 10;
+  monster.huntTimer = rnd(9, 14);
   setMonsterPath(wx, wy);
 }
 
-/* монстр всегда появляется далеко от игрока и не в прямой видимости */
+/* периодически выходить на след игрока, чтобы встречи были не случайными */
+function huntPlayer() {
+  const px = Math.floor(player.x / TS), py = Math.floor(player.y / TS);
+  let best = null, bestScore = -1e9;
+  for (let i = 0; i < 24; i++) {
+    const tx = px + rndi(-6, 6), ty = py + rndi(-6, 6);
+    if (tx < 1 || ty < 1 || tx >= MAPW - 1 || ty >= MAPH - 1) continue;
+    if (solidTile(tx, ty)) continue;
+    const wx = (tx + 0.5) * TS, wy = (ty + 0.5) * TS;
+    const dp = dist(player.x, player.y, wx, wy);
+    if (dp < 170 || dp > 340) continue;
+    const score = (wallBetween(player.x, player.y, wx, wy) ? 60 : 0) - Math.abs(dp - 250) * 0.2 + rnd(0, 25);
+    if (score > bestScore) { bestScore = score; best = { x: wx, y: wy }; }
+  }
+  if (!best) best = { x: player.x, y: player.y };
+  monster.state = 'investigate';
+  monster.target = best;
+  monster.investTimer = 12;
+  monster.huntTimer = rnd(8, 13);
+  setMonsterPath(best.x, best.y);
+  if (dist(monster.x, monster.y, player.x, player.y) < 650) Sound.growl(false);
+}
+
+/* монстр появляется не в прямой видимости, но не в самом дальнем углу карты */
 function spawnMonsterAway() {
   let best = null;
-  let bestScore = -1;
+  let bestScore = -1e9;
   for (const p of PATROL_POINTS) {
     const wx = (p[0] + 0.5) * TS;
     const wy = (p[1] + 0.5) * TS;
     if (solidTile(Math.floor(wx / TS), Math.floor(wy / TS))) continue;
     const d = dist(wx, wy, player.x, player.y);
+    if (d < 380) continue;
     const behindWall = wallBetween(player.x, player.y, wx, wy);
-    const score = d + (behindWall ? 280 : 0) + (d > 420 ? 160 : 0);
+    const score = (behindWall ? 280 : 0) + (d > 420 ? 120 : 0) - Math.abs(d - 620) * 0.4;
     if (score > bestScore) { bestScore = score; best = { x: wx, y: wy }; }
   }
   if (!best) best = { x: 25.5 * TS, y: 6.5 * TS };
@@ -600,13 +636,15 @@ function spawnMonsterAway() {
   monster.searchTimer = 0;
   monster.searchPoint = null;
   monster.repath = 0;
-  monster.idleTimer = 1.2;
+  monster.idleTimer = 0.7;
+  monster.huntTimer = rnd(5, 8);
   monster.speedMul = game.flags.power ? 1.12 : 1;
   monster.stunTimer = 0;
   monster.stunFlash = 0;
   monster.stepPhase = 0;
+  monster.stepSoundPhase = 0;
   monster.moving = false;
-  player.graceTimer = Math.max(player.graceTimer, 2.2);
+  player.graceTimer = Math.max(player.graceTimer, 2.8);
   return best;
 }
 
@@ -615,7 +653,7 @@ function awakenMonster() {
   game.flags.monsterAwake = true;
   monster.state = 'patrol';
   spawnMonsterAway();
-  monster.idleTimer = 1.4;
+  monster.idleTimer = 0.8;
   game.shake = Math.max(game.shake, 7);
   Sound.stinger();
   after(0.6, () => Sound.growl(true));
@@ -700,9 +738,17 @@ function updateMonster(dt) {
   const dPlayer = dist(monster.x, monster.y, player.x, player.y);
   const sees = !grace && monsterCanSee();
 
+  /* шаги монстра: слышно, когда он рядом */
+  const mStep = Math.floor(monster.stepPhase / 2);
+  if (monster.moving && mStep !== monster.stepSoundPhase) {
+    monster.stepSoundPhase = mStep;
+    if (dPlayer < 430) Sound.footstep(false);
+  }
+
   if (sees) {
     monster.lastSeen = { x: player.x, y: player.y };
     monster.sightLost = 0;
+    monster.huntTimer = rnd(10, 16);
     if (monster.state !== 'chase') {
       monster.state = 'chase';
       monster.repath = 0;
@@ -732,12 +778,21 @@ function updateMonster(dt) {
     }
   }
 
+  /* если долго никого не видел — идёт на поиски поблизости от игрока */
+  if (!grace && !player.hidden && monster.state !== 'chase') {
+    monster.huntTimer -= dt;
+    if (monster.huntTimer <= 0) {
+      if (dPlayer < 300) monster.huntTimer = rnd(6, 10);
+      else huntPlayer();
+    }
+  }
+
   if (!grace && !player.hidden && dPlayer < 22 && !wallBetween(monster.x, monster.y, player.x, player.y)) { die(); return; }
 
   switch (monster.state) {
     case 'patrol': {
       if (monster.path.length) {
-        moveMonster(dt, 56 * monster.speedMul);
+        moveMonster(dt, 68 * monster.speedMul);
         if (!monster.path.length) monster.idleTimer = rnd(0.7, 1.9);
       } else {
         monster.idleTimer -= dt;
@@ -747,7 +802,7 @@ function updateMonster(dt) {
     }
     case 'investigate': {
       monster.investTimer -= dt;
-      if (monster.path.length) moveMonster(dt, 90 * monster.speedMul);
+      if (monster.path.length) moveMonster(dt, 96 * monster.speedMul);
       if (!monster.path.length || monster.investTimer <= 0) {
         monster.state = 'search';
         monster.searchTimer = rnd(3.5, 6);
@@ -760,7 +815,7 @@ function updateMonster(dt) {
     case 'search': {
       monster.searchTimer -= dt;
       if (monster.path.length) {
-        moveMonster(dt, 74 * monster.speedMul);
+        moveMonster(dt, 82 * monster.speedMul);
       } else {
         monster.searchRepath -= dt;
         if (monster.searchRepath <= 0) {
