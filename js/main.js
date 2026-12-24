@@ -2050,6 +2050,59 @@ function setupTouchControls() {
 setupTouchControls();
 window.addEventListener('resize', () => { syncTouchMode(); });
 
+/* ============================ PWA / УСТАНОВКА ============================ */
+(function setupPWA() {
+  const installBtn = document.getElementById('installBtn');
+  const installHint = document.getElementById('installHint');
+  let deferredPrompt = null;
+
+  const isStandalone = () =>
+    (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ||
+    navigator.standalone === true;
+
+  const showInstallHint = () => {
+    if (installHint && !isStandalone()) installHint.classList.remove('hidden');
+  };
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn && !isStandalone()) installBtn.classList.remove('hidden');
+    if (installHint) installHint.classList.add('hidden');
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) { showInstallHint(); return; }
+      const choice = deferredPrompt;
+      deferredPrompt = null;
+      installBtn.classList.add('hidden');
+      try { choice.prompt(); await choice.userChoice; } catch (_) {}
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    if (installBtn) installBtn.classList.add('hidden');
+    if (installHint) installHint.classList.add('hidden');
+  });
+
+  if (isStandalone()) {
+    if (installBtn) installBtn.classList.add('hidden');
+    if (installHint) installHint.classList.add('hidden');
+  } else if (isTouchDevice()) {
+    setTimeout(() => { if (!deferredPrompt) showInstallHint(); }, 1500);
+  }
+
+  // Service Worker включается только на https / localhost (file:// работает без него)
+  if ('serviceWorker' in navigator &&
+      (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+})();
+
 /* ============================ ВВОД ============================ */
 window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
