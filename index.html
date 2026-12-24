@@ -21,8 +21,8 @@
 <canvas id="game" aria-label="Игровое поле"></canvas>
 
 <div id="hud" class="hidden">
-  <div class="panel objectives">
-    <div class="panel-title">ЗАДАЧИ</div>
+  <div class="panel objectives" id="objectivesPanel">
+    <div class="panel-title">ЗАДАЧИ <span id="objCompactGoal"></span><button id="objToggle" class="obj-toggle" type="button" aria-label="Свернуть или развернуть задачи" aria-expanded="true">▾</button></div>
     <ul id="objList"></ul>
     <div id="goalBox" class="goal-box hidden">
       <div class="goal-compass"><i id="goalArrow"></i></div>
